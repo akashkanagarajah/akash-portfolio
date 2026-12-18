@@ -30,16 +30,18 @@ import "./BookShowcase.css";
       rather than the source's brand greens. The engine is untouched.
    ========================================================================== */
 
-export type ReadingStatus = "Reading" | "Finished" | "Want to Read";
+export type ReadingStatus = "Reading" | "Paused" | "Finished" | "Want to Read";
 
 export interface ShowcaseBook {
   id: string;
   title: string;
   author: string;
-  /** Reading / Finished / Want to Read — shown as the pill in the detail panel. */
+  /** Reading / Paused / Finished / Want to Read — shown as the pill in the detail panel. */
   status: ReadingStatus;
   /** Personal note: why I picked it up, or what I took from it. */
   desc: string;
+  review?: string;
+  rating?: number;
   /** Where I track it — powers the single action pill. */
   trackUrl: string;
   /** Printed on the back-cover barcode block. Also what coverURL is derived from. */
@@ -2086,7 +2088,7 @@ export default function BookShowcase({
               selected ? ` bs-dp-status--${selected.status.toLowerCase().replace(/\s+/g, "-")}` : ""
             }`}
           >
-            {selected?.status ?? ""}
+            {selected?.status ?? ""}{selected?.rating != null && ` · ${selected.rating}/10`}
           </span>
           <span className="bs-dp-sep" />
           <span className="bs-dp-src">{selected?.author ?? ""}</span>

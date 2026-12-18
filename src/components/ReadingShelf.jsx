@@ -19,7 +19,11 @@ function Cover({ book }) {
 
 export default function ReadingShelf({ books }) {
   const [interactive, setInteractive] = useState(false)
-  const ordered = [...books].sort((a, b) => Number(b.status === 'Reading') - Number(a.status === 'Reading'))
+  const ordered = [
+    ...books.filter(book => book.review),
+    ...books.filter(book => !book.review && book.status === 'Reading'),
+    ...books.filter(book => !book.review && book.status !== 'Reading'),
+  ]
   return (
     <>
       <button type="button" className="shelf-mode" onClick={() => setInteractive(!interactive)}>
@@ -32,14 +36,14 @@ export default function ReadingShelf({ books }) {
       ) : (
         <div className="shelf-notes">
           {ordered.map(book => (
-            <article key={book.id} className="shelf-entry">
+            <article key={book.id} className={book.review ? 'shelf-entry shelf-review' : book.status === 'Reading' ? 'shelf-entry shelf-current' : 'shelf-entry'}>
               <Cover book={book} />
               <header>
-                <span className="shelf-status">{book.status === 'Reading' ? 'Reading now' : book.status}</span>
+                <span className="shelf-status">{book.status === 'Reading' ? 'Reading now' : book.status}{book.rating != null && ` · ${book.rating}/10`}</span>
                 <h3><a href={book.trackUrl} target="_blank" rel="noreferrer">{book.title}</a></h3>
                 <span>{book.author}</span>
               </header>
-              <p>{book.desc}</p>
+              <p>{book.review ?? book.desc}</p>
             </article>
           ))}
         </div>

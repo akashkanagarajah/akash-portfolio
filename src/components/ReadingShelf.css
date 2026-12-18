@@ -61,3 +61,13 @@
   .shelf-cover { grid-row: auto; }
   .shelf-entry p { grid-column: 1 / -1; }
 }
+
+.shelf-current, .shelf-review { grid-column: 1 / -1; }
+@media (min-width: 760px) {
+  .shelf-review {
+    grid-template-columns: minmax(9rem, 21%) minmax(0, 1fr);
+    column-gap: clamp(2rem, 5vw, 4rem);
+  }
+  .shelf-review h3 { font-size: clamp(2rem, 4vw, 3rem); }
+  .shelf-review p { max-width: 68ch; font-size: 1.0625rem; }
+}
