@@ -30,16 +30,18 @@ import "./BookShowcase.css";
       rather than the source's brand greens. The engine is untouched.
    ========================================================================== */
 
-export type ReadingStatus = "Reading" | "Finished" | "Want to Read";
+export type ReadingStatus = "Reading" | "Paused" | "Finished" | "Want to Read";
 
 export interface ShowcaseBook {
   id: string;
   title: string;
   author: string;
-  /** Reading / Finished / Want to Read — shown as the pill in the detail panel. */
+  /** Reading / Paused / Finished / Want to Read — shown as the pill in the detail panel. */
   status: ReadingStatus;
   /** Personal note: why I picked it up, or what I took from it. */
   desc: string;
+  review?: string;
+  rating?: number;
   /** Where I track it — powers the single action pill. */
   trackUrl: string;
   /** Printed on the back-cover barcode block. Also what coverURL is derived from. */
@@ -59,12 +61,6 @@ export interface ShowcaseBook {
   /** When set, the spine shows only this label (no title + author). */
   spineLabel?: string;
 }
-
-/** Open Library covers, no API key. `default=false` 404s on a miss instead of
-    serving a 1x1 blank, so the TextureLoader error path fires and the
-    procedural placeholder below stays on the mesh. */
-export const coverFromISBN = (isbn: string | null) =>
-  isbn ? `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false` : null;
 
 interface EngineOptions {
   canvas: HTMLCanvasElement;
@@ -2092,7 +2088,7 @@ export default function BookShowcase({
               selected ? ` bs-dp-status--${selected.status.toLowerCase().replace(/\s+/g, "-")}` : ""
             }`}
           >
-            {selected?.status ?? ""}
+            {selected?.status ?? ""}{selected?.rating != null && ` · ${selected.rating}/10`}
           </span>
           <span className="bs-dp-sep" />
           <span className="bs-dp-src">{selected?.author ?? ""}</span>

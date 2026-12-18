@@ -24,20 +24,20 @@ function levelScale(counts) {
   return (n) => (n <= 0 ? 0 : levels.get(n))
 }
 
-export function buildCalendar(days, { weeks = 53 } = {}) {
+export function buildCalendar(days) {
   const byDate = new Map(days)
   const last = toTime(days[days.length - 1][0])
   const first = toTime(days[0][0])
   // Last column ends on the last day; the first column starts on a Sunday.
   const lastSunday = last - new Date(last).getUTCDay() * DAY_MS
-  const start = lastSunday - (weeks - 1) * 7 * DAY_MS
+  const start = first - new Date(first).getUTCDay() * DAY_MS
+  const weeks = 1 + (lastSunday - start) / (7 * DAY_MS)
 
   const inRange = days.filter(([d]) => toTime(d) >= start)
   const level = levelScale(inRange.map(([, n]) => n))
 
   const cells = []
   const months = []
-  const tally = [] // running total at the end of each column, for the count-up
   let running = 0
   let peak = null
   for (let col = 0; col < weeks; col++) {
@@ -56,11 +56,10 @@ export function buildCalendar(days, { weeks = 53 } = {}) {
       }
       const count = byDate.get(date)
       running += count
-      const cell = { col, row, date, count, level: level(count), today: t === last }
+      const cell = { col, row, date, count, level: level(count) }
       if (count > 0 && (!peak || count > peak.count)) peak = cell
       cells.push(cell)
     }
-    tally.push(running)
   }
   if (peak) peak.peak = true
 
@@ -68,7 +67,6 @@ export function buildCalendar(days, { weeks = 53 } = {}) {
     weeks,
     cells,
     months,
-    tally,
     total: running,
     activeDays: inRange.filter(([, n]) => n > 0).length,
   }

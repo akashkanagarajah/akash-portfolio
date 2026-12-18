@@ -1,3 +1,4 @@
+import { useMediaQuery, REDUCED_MOTION_QUERY } from '../hooks/useMediaQuery'
 import React, { useRef, useEffect, useCallback, useState, useLayoutEffect, useMemo } from 'react'
 
 /* ---------- helpers shared across components ---------- */
@@ -122,13 +123,12 @@ export function ScrollReveal({
 }) {
   const containerRef = useRef(null)
   const [progress, setProgress] = useState(0)
+  const reduced = useMediaQuery(REDUCED_MOTION_QUERY)
   const enableBlur = blurRequested && !COARSE_POINTER
 
   useEffect(() => {
-    // One rect read per frame, however often scroll fires. Every instance
-    // reads in its own rAF callback and React batches the state updates after
-    // them, so reads and writes no longer interleave into forced layouts.
-    // Progress is quantised so an unchanged value skips the re-render.
+    const target = containerRef.current
+    if (reduced || !target) return
     let raf = 0
     const measure = () => {
       raf = 0
@@ -144,18 +144,27 @@ export function ScrollReveal({
     const update = () => {
       if (!raf) raf = requestAnimationFrame(measure)
     }
-    measure()
-    const timer = setTimeout(update, 200)
-    window.addEventListener('scroll', update, { passive: true })
+    // Only measure headings while they are close to the viewport.
+    const observe = (visible) => {
+      window.removeEventListener('scroll', update)
+      if (visible) window.addEventListener('scroll', update, { passive: true })
+      update()
+    }
+    const observer = typeof IntersectionObserver === 'function'
+      ? new IntersectionObserver(([entry]) => observe(entry.isIntersecting), { rootMargin: '100px' })
+      : null
+    if (observer) observer.observe(target)
+    else observe(true)
     window.addEventListener('resize', update)
     return () => {
-      clearTimeout(timer)
+      observer?.disconnect()
       cancelAnimationFrame(raf)
       window.removeEventListener('scroll', update)
       window.removeEventListener('resize', update)
     }
-  }, [])
+  }, [reduced])
 
+  if (reduced) return <Tag className={`scroll-reveal ${className}`}>{children}</Tag>
   const text = typeof children === 'string' ? children : null
   if (text) {
     const words = text.split(/(\s+)/)
@@ -469,16 +478,7 @@ export function ScrollVelocity({
 /* ============================================================
    MagicBento — BentoGrid + BentoCard
    ============================================================ */
-function useMobile() {
-  const [m, setM] = useState(false)
-  useEffect(() => {
-    const check = () => setM(window.innerWidth <= 768)
-    check()
-    window.addEventListener('resize', check)
-    return () => window.removeEventListener('resize', check)
-  }, [])
-  return m
-}
+
 
 export function BentoGrid({
   children,
@@ -492,8 +492,7 @@ export function BentoGrid({
   className = '',
 }) {
   const gridRef = useRef(null)
-  const isMobile = useMobile()
-  const disabled = isMobile
+  const disabled = useMediaQuery('(max-width: 768px), (pointer: coarse), (prefers-reduced-motion: reduce)')
 
   useEffect(() => {
     if (disabled || !enableSpotlight || !gridRef.current) return
@@ -519,7 +518,7 @@ export function BentoGrid({
     `
     document.body.appendChild(spotlight)
 
-    const onMove = (e) => {
+    const paint = (e) => {
       const section = gridRef.current
       if (!section) return
       const rect = section.getBoundingClientRect()
@@ -562,8 +561,14 @@ export function BentoGrid({
         minDist <= proximity ? 0.8 : minDist <= fade ? ((fade - minDist) / (fade - proximity)) * 0.8 : 0
       spotlight.style.opacity = opacity
     }
+    let frame = 0
+    const onMove = (event) => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => paint(event))
+    }
     document.addEventListener('mousemove', onMove)
     return () => {
+      cancelAnimationFrame(frame)
       document.removeEventListener('mousemove', onMove)
       spotlight.remove()
     }
