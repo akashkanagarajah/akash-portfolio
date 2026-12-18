@@ -13,7 +13,8 @@
   gap: 1rem;
   /* Sits as a full-width row under the About bento grid, on the same 1rem
      gap and 20px radius as the bento cards. */
-  margin-top: 1rem;
+  margin: 1rem 0 0;
+  min-width: 0;
   padding: 1.4rem 1.6rem 1.2rem;
   border: 1px solid var(--border);
   border-radius: 20px;
@@ -31,7 +32,7 @@
     --ct-l3: var(--accent);
   }
 }
-.ct-panel.is-live {
+.ct-panel {
   border-color: var(--accent-border);
   box-shadow: 0 18px 50px -30px var(--accent-border-hover);
 }
@@ -60,10 +61,9 @@
   background: var(--readout-off);
   transition: background 0.4s, box-shadow 0.4s;
 }
-.ct-panel.is-live .ct-led {
+.ct-panel .ct-led {
   background: var(--accent-2);
   box-shadow: 0 0 6px var(--accent-2);
-  animation: readout-breathe 1.8s ease-in-out infinite;
 }
 .ct-total {
   display: flex;
@@ -95,10 +95,10 @@
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  --ct-cell: clamp(6px, calc((100cqw - (var(--weeks) - 1) * var(--ct-gap)) / var(--weeks)), 18px);
+  --ct-cell: clamp(2px, calc((100cqw - (var(--weeks) - 1) * var(--ct-gap)) / var(--weeks)), 18px);
 }
 @supports not (width: 1cqw) {
-  .ct-scroll { --ct-cell: 8px; }
+  .ct-scroll { --ct-cell: calc((75vw - (var(--weeks) - 1) * var(--ct-gap)) / var(--weeks)); }
 }
 .ct-months,
 .ct-grid {
@@ -120,7 +120,7 @@
   row-gap: var(--ct-gap);
 }
 
-/* lamps: dark until the panel goes live */
+/* Calendar cells */
 .ct-cell {
   border-radius: 3px;
   background: var(--readout-off);
@@ -130,90 +130,19 @@
   outline: 1px solid var(--text-muted);
   outline-offset: 1px;
 }
-.ct-panel.is-live .ct-grid .ct-cell[data-level="1"],
+.ct-panel .ct-grid .ct-cell[data-level="1"],
 .ct-cell--key[data-level="1"] { background: var(--ct-l1); }
-.ct-panel.is-live .ct-grid .ct-cell[data-level="2"],
+.ct-panel .ct-grid .ct-cell[data-level="2"],
 .ct-cell--key[data-level="2"] { background: var(--ct-l2); }
-.ct-panel.is-live .ct-grid .ct-cell[data-level="3"],
+.ct-panel .ct-grid .ct-cell[data-level="3"],
 .ct-cell--key[data-level="3"] { background: var(--ct-l3); }
-.ct-panel.is-live .ct-grid .ct-cell[data-level="4"],
+.ct-panel .ct-grid .ct-cell[data-level="4"],
 .ct-cell--key[data-level="4"] {
   background: var(--ct-l4);
   box-shadow: 0 0 5px var(--accent-border-hover);
 }
-.ct-panel.is-live .ct-grid .ct-cell.is-peak {
+.ct-panel .ct-grid .ct-cell.is-peak {
   box-shadow: 0 0 0 1px var(--accent-2), 0 0 10px var(--accent-2);
-}
-
-/* The scan: each lamp switches on as the line passes its week. Active days
-   flash bright then settle to their level; empty days just glint. */
-.ct-panel.is-live .ct-grid .ct-cell[data-date] {
-  animation: ct-glint 0.45s ease-out backwards;
-  animation-delay: calc(var(--c) * var(--step) + var(--r) * 14ms);
-}
-.ct-panel.is-live .ct-grid .ct-cell[data-date]:not([data-level="0"]) {
-  animation-name: ct-lamp-on;
-  animation-duration: 0.55s;
-}
-/* The flash itself is background-only: a blurred box-shadow or scale on dozens
-   of cells at once is costly to paint on phones, and it reads the same. The
-   0% frame still clears box-shadow, because it holds through each lamp's delay
-   and keeps level-4 and busiest-day glows dark until the scan arrives. */
-@keyframes ct-lamp-on {
-  0%  { background: var(--readout-off); box-shadow: none; }
-  35% { background: var(--accent-2); }
-}
-@keyframes ct-glint {
-  30% { background: color-mix(in srgb, var(--accent) 28%, var(--readout-off)); }
-}
-.ct-scan {
-  position: absolute;
-  top: -6px;
-  bottom: -6px;
-  left: 0;
-  right: 0;
-  pointer-events: none;
-  opacity: 0;
-  background: linear-gradient(
-    90deg,
-    transparent calc(100% - 40px),
-    color-mix(in srgb, var(--accent-2) 30%, transparent) calc(100% - 4px),
-    var(--accent-2) calc(100% - 1.5px),
-    transparent
-  );
-  transform: translateX(-100%);
-}
-.ct-panel.is-live .ct-scan {
-  animation: ct-scan var(--scan) linear both;
-}
-@keyframes ct-scan {
-  0%   { opacity: 1; transform: translateX(-100%); }
-  94%  { opacity: 1; }
-  100% { opacity: 0; transform: translateX(0); }
-}
-
-/* Latest day keeps a slow radar ping once the scan has passed. The ring stays
-   hidden during the delay; reduced motion shows it as a static outline. */
-.ct-grid .ct-cell.is-today { position: relative; }
-.ct-panel.is-live .ct-grid .ct-cell.is-today::after {
-  content: '';
-  position: absolute;
-  inset: -3px;
-  border: 1px solid var(--accent);
-  border-radius: 5px;
-  opacity: 0;
-  animation: ct-ping 2.4s ease-out calc(var(--scan) + 0.2s) infinite;
-}
-.ct-panel.is-settled .ct-grid .ct-cell.is-today::after { animation-delay: 0s; }
-/* After the first sweep, re-renders show the finished panel without replaying
-   it (selectors out-rank the lamp rules above, :not() included). */
-.ct-panel.is-live.is-settled .ct-grid .ct-cell[data-date],
-.ct-panel.is-live.is-settled .ct-grid .ct-cell[data-date]:not([data-level="0"]),
-.ct-panel.is-live.is-settled .ct-scan { animation: none; }
-
-@keyframes ct-ping {
-  0%   { opacity: 0.9; transform: scale(0.8); }
-  100% { opacity: 0; transform: scale(1.7); }
 }
 
 /* hover readout */
@@ -268,14 +197,14 @@
 
 @media (max-width: 768px) {
   .ct-panel {
+    --ct-gap: 1px;
     padding: 1.1rem 1rem 1rem;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ct-panel .ct-led,
-  .ct-panel .ct-grid .ct-cell,
-  .ct-panel .ct-grid .ct-cell::after,
-  .ct-panel .ct-scan { animation: none !important; transition: none !important; }
-  .ct-panel.is-live .ct-grid .ct-cell.is-today::after { opacity: 1; }
+.ct-range { flex-basis: 100%; font-size: .85rem; color: var(--text-muted); }
+@media (max-width: 640px) {
+  .ct-cell { border-radius: 1px; }
+  .ct-months span:nth-child(even) { visibility: hidden; }
+  .ct-months { letter-spacing: 0; }
 }

@@ -1,78 +1,38 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useElementPower, usePowerProgress, usePowerSwitch } from '../hooks/usePowerProgress'
-import { useMediaQuery } from '../hooks/useMediaQuery'
 import { buildCalendar, formatDay } from '../lib/contributions'
 import snapshot from '../data/githubContributions.json'
 import './CommitTelemetry.css'
 
-/* ============================================================
-   CommitTelemetry — the GitHub contribution calendar as a lamp panel.
-
-   The grid starts dark. When the panel scrolls into view a scan line sweeps
-   across it and every active day flashes on to its intensity as the scan
-   passes, while the headline total tallies the weeks the scan has crossed.
-   It plays once per visit; the latest day keeps a slow "live" pulse and the
-   busiest day holds a glow.
-   Reduced motion shows the finished panel straight away.
-
-   Data is the committed snapshot in src/data/githubContributions.json,
-   refreshed before each build by scripts/fetch-github-contributions.mjs —
-   visitors' browsers never call GitHub or a third party.
-   ============================================================ */
-
 const PROFILE_URL = `https://github.com/${snapshot.user}`
-const SCAN_MS = 1700
-const SETTLE_MS = SCAN_MS + 800 // scan plus the last lamps' flash
 const LEVELS = [0, 1, 2, 3, 4]
 
 export default function CommitTelemetry() {
-  const { reducedMotion } = usePowerProgress()
-  // Phones get the last six months so the lamps stay big enough to read and tap.
-  const compact = useMediaQuery('(max-width: 768px)')
-  const cal = useMemo(() => buildCalendar(snapshot.days, { weeks: compact ? 26 : 53 }), [compact])
-  const range = compact ? 'last 6 months' : 'last 12 months'
-
-  const panelRef = useRef(null)
+  const [days, setDays] = useState(snapshot.days)
   const gridRef = useRef(null)
-  const countRef = useRef(null)
-  const on = usePowerSwitch(useElementPower(panelRef, { offset: ['start end', 'start 60%'] }), 0.5)
-  const [played, setPlayed] = useState(false)
-  const [settled, setSettled] = useState(false)
-  useEffect(() => {
-    if (on) setPlayed(true)
-  }, [on])
-  // Once the scan is done the panel is settled: a later re-layout (e.g. a
-  // phone rotating across the breakpoint) shows the finished state instead of
-  // replaying the sweep.
-  useEffect(() => {
-    if (!played) return
-    const id = setTimeout(() => setSettled(true), SETTLE_MS)
-    return () => clearTimeout(id)
-  }, [played])
-  const live = played || reducedMotion
-
-  // The total tallies each week as the scan crosses it; written straight to
-  // the DOM, so the count-up never re-renders the grid.
-  useEffect(() => {
-    const el = countRef.current
-    if (!el) return
-    const show = (n) => (el.textContent = n.toLocaleString('en-CA'))
-    if (reducedMotion || settled) return void show(cal.total)
-    if (!played) return void show(0)
-    let raf = 0
-    let t0 = null
-    const tick = (t) => {
-      t0 ??= t
-      const k = Math.min(1, (t - t0) / SCAN_MS)
-      show(k < 1 ? cal.tally[Math.floor(k * cal.weeks)] : cal.total)
-      if (k < 1) raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [played, settled, reducedMotion, cal])
-
-  // One tooltip for the whole grid, driven by event delegation.
   const [tip, setTip] = useState(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 9500)
+    fetch('/api/contributions', { signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(data => {
+        if (data?.user !== snapshot.user || !Array.isArray(data.days) ||
+            data.through < snapshot.through || data.days.at(-1)?.[0] !== data.through) return
+        setTip(null)
+        setDays(data.days)
+      })
+      .catch(() => {}) // Offline or static preview: keep the dated build snapshot.
+      .finally(() => clearTimeout(timeout))
+    return () => {
+      clearTimeout(timeout)
+      controller.abort()
+    }
+  }, [])
+
+  const cal = useMemo(() => buildCalendar(days), [days])
+  const range = `${formatDay(days[0][0])} – ${formatDay(days.at(-1)[0])}`
+
   const showTip = (e) => {
     const cell = e.target.closest('[data-date]')
     const grid = gridRef.current
@@ -89,10 +49,8 @@ export default function CommitTelemetry() {
     })
   }
 
-  const summary = `${cal.total.toLocaleString('en-CA')} GitHub contributions in the ${range}, across ${cal.activeDays} active days.`
+  const summary = `${cal.total.toLocaleString('en-CA')} GitHub contributions from ${range}, across ${cal.activeDays} active days.`
 
-  // The lamps only depend on the data. Going live or showing a tooltip changes
-  // state here, and without this every one of those re-diffed ~370 cells.
   const lamps = useMemo(
     () =>
       cal.cells.map((c) =>
@@ -101,11 +59,11 @@ export default function CommitTelemetry() {
         ) : (
           <span
             key={c.date}
-            className={`ct-cell${c.today ? ' is-today' : ''}${c.peak ? ' is-peak' : ''}`}
+            className={`ct-cell${c.peak ? ' is-peak' : ''}`}
             data-level={c.level}
             data-date={c.date}
             data-count={c.count}
-            style={{ gridColumn: c.col + 1, gridRow: c.row + 1, '--c': c.col, '--r': c.row }}
+            style={{ gridColumn: c.col + 1, gridRow: c.row + 1 }}
           />
         )
       ),
@@ -113,20 +71,17 @@ export default function CommitTelemetry() {
   )
 
   return (
-    <figure ref={panelRef} className={`ct-panel${live ? ' is-live' : ''}${settled ? ' is-settled' : ''}`}>
+    <figure className="ct-panel">
       <figcaption className="ct-head">
         <div className="ct-title">
           <span className="ct-led" aria-hidden="true" />
-          GitHub · commit telemetry
+          GitHub activity
         </div>
-        {/* The grid's role="img" label carries the total for screen readers;
-            this animated copy is visual only. */}
         <div className="ct-total" aria-hidden="true">
-          <span ref={countRef} className="ct-total__value">
-            {reducedMotion ? cal.total.toLocaleString('en-CA') : 0}
-          </span>
-          <span className="ct-total__label">contributions · {range}</span>
+          <span className="ct-total__value">{cal.total.toLocaleString('en-CA')}</span>
+          <span className="ct-total__label">contributions</span>
         </div>
+        <span className="ct-range">{range}</span>
       </figcaption>
 
       <div className="ct-scroll" style={{ '--weeks': cal.weeks }}>
@@ -140,14 +95,13 @@ export default function CommitTelemetry() {
         <div
           ref={gridRef}
           className="ct-grid"
-          style={{ '--step': `${SCAN_MS / cal.weeks}ms`, '--scan': `${SCAN_MS}ms` }}
           role="img"
           aria-label={summary}
-          onMouseOver={showTip}
-          onMouseLeave={() => setTip(null)}
+          onPointerOver={showTip}
+          onClick={showTip}
+          onPointerLeave={() => setTip(null)}
         >
           {lamps}
-          <span className="ct-scan" aria-hidden="true" />
           {tip && (
             <span
               className={`ct-tip${tip.alignEnd ? ' is-end' : ''}${tip.alignStart ? ' is-start' : ''}`}

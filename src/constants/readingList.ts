@@ -1,4 +1,7 @@
-import { coverFromISBN, type ShowcaseBook } from "../components/BookShowcase";
+import type { ShowcaseBook } from "../components/BookShowcase";
+
+const coverFromISBN = (isbn: string | null) =>
+  isbn ? `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false` : null;
 
 /* Reading list for the 3D shelf.
    ─────────────────────────────────────────────────────────────────────────────

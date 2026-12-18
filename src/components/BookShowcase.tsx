@@ -60,12 +60,6 @@ export interface ShowcaseBook {
   spineLabel?: string;
 }
 
-/** Open Library covers, no API key. `default=false` 404s on a miss instead of
-    serving a 1x1 blank, so the TextureLoader error path fires and the
-    procedural placeholder below stays on the mesh. */
-export const coverFromISBN = (isbn: string | null) =>
-  isbn ? `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false` : null;
-
 interface EngineOptions {
   canvas: HTMLCanvasElement;
   stage: HTMLElement;

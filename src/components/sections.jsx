@@ -8,7 +8,7 @@ import {
   BentoCard,
 } from './animations'
 import DockComponent from './Dock'
-import BookShowcase from './BookShowcase'
+import ReadingShelf from './ReadingShelf'
 import CommitTelemetry from './CommitTelemetry'
 import {
   HERO_PROFILE_PRIMARY_PATH,
@@ -614,10 +614,7 @@ export function BentoSection() {
   )
 }
 
-/* ---------- Section 2b: Reading shelf (3D) ----------
-   Sits under About because it is the same "a bit about me" beat. The 3D stage
-   builds its whole scene inside BookShowcase's useEffect, so nothing here
-   touches WebGL at module scope. */
+/* Reading shelf */
 export function ReadingSection() {
   const on = usePowerSwitch(useSectionPower('reading'), 0.6)
   return (
@@ -626,11 +623,11 @@ export function ReadingSection() {
         <span className="section-label">Reading</span>
         <h2 className="section-title">What&rsquo;s on the shelf.</h2>
         <p className="section-sub">
-          What I&rsquo;m reading and what stuck. Click a book to open it, drag to spin it.
+          What I&rsquo;m reading and what stayed with me.
         </p>
       </div>
 
-      <BookShowcase books={READING_LIST} ariaLabel="Reading list, interactive 3D bookshelf" />
+      <ReadingShelf books={READING_LIST} />
 
       <div className="logbook-rail" data-power={on ? 'on' : 'off'} aria-hidden="true">
         <span className="logbook-rail__line" />
