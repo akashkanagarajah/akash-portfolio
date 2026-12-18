@@ -41,7 +41,7 @@ export const READING_LIST: ShowcaseBook[] = [
     author: "Abby Jimenez",
     status: "Finished",
     rating: 10,
-    desc: "My first romance novel. I’m still thinking about that inside joke from 11 years ago.",
+    desc: "I want someone who’ll still laugh with me at the same inside joke 11 years later.",
     review: "I was losing interest in self-help books, and I’ve always loved rom-coms, so I figured I’d try reading one. This was my first romance novel. I ended up taking pictures of pages I wanted to remember.\n\nSamantha and Xavier hit it off on their first date, but she’s about to move across the country to help care for her mom, who has dementia. The chapters switch between the two of them. I related to Xavier’s upbringing, but Samantha was the one who got me thinking about what I want in a relationship.\n\nShe talks about wanting someone who’s been there for so much of her life that she can say something completely random and they’ll both laugh at a stupid joke from 11 years ago. I want that too.\n\nThen I thought about what she’s going through with her mom. What happens when you tell that same joke one day and you’re the only one who remembers why it’s funny?",
     trackUrl: goodreads("Say You'll Remember Me Abby Jimenez"),
     isbn: "9781538774168",
